@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -17,7 +17,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: فك ضغط المشروع
-        run: unzip -o palm-magic_18_wwt6.zip && cp -a palm-magic/. . && ls
+        run: unzip -o palm-magic_23_jnwg.zip && cp -a palm-magic/. . && ls app/debug.keystore
 
       - name: تجهيز Node
         uses: actions/setup-node@v4
@@ -40,7 +40,6 @@ jobs:
       - name: تجهيز ملفات التطبيق (المكتبة + نموذج تتبع اليد)
         run: |
           sed -i 's/return head\[0\] === 0x50 && head\[1\] === 0x4b;/return (head[0]===0x50 \&\& head[1]===0x4b) || (head[2]===0x50 \&\& head[3]===0x4b);/' scripts/prepare-www.mjs
-          grep -n "head\[2\]" scripts/prepare-www.mjs
           node scripts/prepare-www.mjs
 
       - name: تجهيز Android SDK
@@ -54,9 +53,25 @@ jobs:
           chmod +x gradlew
           ./gradlew --no-daemon --stacktrace assembleDebug
 
+      - name: فحص الـ APK (توقيع + معلومات الحزمة) — للتشخيص فقط
+        continue-on-error: true
+        run: |
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$BT/apksigner" verify --verbose --print-certs app/build/outputs/apk/debug/app-debug.apk | head -12
+          "$BT/aapt2" dump badging app/build/outputs/apk/debug/app-debug.apk | grep -E "^(package|sdkVersion|targetSdkVersion|uses-feature|application-label:)" | head -12
+          ls -la app/build/outputs/apk/debug/app-debug.apk
+
       - name: رفع APK
         uses: actions/upload-artifact@v4
         with:
           name: palm-magic-apk
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+
+      - name: نشر رابط تحميل مباشر
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk palm-magic.apk
+          gh release delete palm-magic-v2 --yes --cleanup-tag || true
+          gh release create palm-magic-v2 palm-magic.apk --title "سحر الكف" --notes "APK"
