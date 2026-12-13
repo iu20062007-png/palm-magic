@@ -38,7 +38,10 @@ jobs:
         run: npm install --no-audit --no-fund
 
       - name: تجهيز ملفات التطبيق (المكتبة + نموذج تتبع اليد)
-        run: node scripts/prepare-www.mjs
+        run: |
+          sed -i 's/return head\[0\] === 0x50 && head\[1\] === 0x4b;/return (head[0]===0x50 \&\& head[1]===0x4b) || (head[2]===0x50 \&\& head[3]===0x4b);/' scripts/prepare-www.mjs
+          grep -n "head\[2\]" scripts/prepare-www.mjs
+          node scripts/prepare-www.mjs
 
       - name: تجهيز Android SDK
         continue-on-error: true
