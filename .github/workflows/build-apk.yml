@@ -17,7 +17,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: فك ضغط المشروع
-        run: unzip -o palm-magic_1_y2db.zip && cp -a palm-magic/. . && ls app/debug.keystore
+        run: base64 -d palm-magic_2_duo8.zip.b64 > palm-magic_2_duo8.zip && unzip -o palm-magic_2_duo8.zip && cp -a palm-magic/. . && ls app/debug.keystore
 
       - name: تجهيز Node
         uses: actions/setup-node@v4
@@ -73,5 +73,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cp app/build/outputs/apk/debug/app-debug.apk palm-magic.apk
-          gh release delete palm-magic-v3 --yes --cleanup-tag || true
-          gh release create palm-magic-v3 palm-magic.apk --title "سحر الكف" --notes "APK"
+          gh release delete palm-magic-v4 --yes --cleanup-tag || true
+          gh release create palm-magic-v4 palm-magic.apk --title "سحر الكف" --notes "APK"
